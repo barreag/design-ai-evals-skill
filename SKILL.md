@@ -68,3 +68,19 @@ The analogy has limits. Searching over prompts or harness code with frozen weigh
 - If all rollouts fail under a binary reward, add deterministic partial credit for intermediate results, use easier tasks or a curriculum, sample more rollouts, or fix the underlying issue first. Do not give credit for violating a hard safety or validity gate without an explicit decision.
 - Score important modules both in isolation with saved correct inputs and end to end. Remove a module or replace it with the baseline to measure its contribution. For retrieval systems, separate retrieval quality from generation quality.
 - Version the evaluation spec together with results. Changing the grader invalidates comparisons with earlier scores.
+
+## Early warning with incomplete outcomes
+
+For disruption monitoring, optimize known exposure recall at a fixed analyst budget.
+Run `python3 scripts/cli.py backtest --case case.json --k 5` with a structured event,
+dated sites, directed downstream links, target_kind and delayed outcomes. See
+[screener contract](scripts/evaldesign/monitoring.py). Freeze the graph before the incident.
+Use only available location and supplier fields. Check location-only and removed-link controls.
+
+Assign confirmed, probable, plausible or speculative to each dated link. Preserve weak leads
+for follow-up. Rank by event credibility times severity times a weakest-link weight
+(1, .875, .75, .625 respectively), discounted by 10% per additional hop in the denominator.
+Review traceability, depths reached, unresolved workload, known false alerts and days to disclosure.
+Score yield only on reviewed actionable labels and Brier error only with separately supplied
+exposure probabilities and known outcomes. Group evaluation by independent incidents.
+Compare against confirmed-only screening and disclose historical source selection bias.

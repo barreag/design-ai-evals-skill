@@ -7,7 +7,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from evaldesign import calibration, evidence, hitl
+from evaldesign import calibration, evidence, hitl, monitoring
 from evaldesign.common import read_json, read_jsonl, write_jsonl
 from evaldesign.hillclimb import group_split
 from evaldesign.reward import evaluate, zero_variance_check
@@ -66,8 +66,15 @@ def main(argv=None):
     s = sub.add_parser("evidence", help="Audit a research run without answer labels")
     s.add_argument("--run", required=True)
 
+    s = sub.add_parser("backtest", help="Replay a dated disruption")
+    s.add_argument("--case", required=True)
+    s.add_argument("--k", type=int, default=5)
+
     a = p.parse_args(argv)
     try:
+        if a.command == "backtest":
+            _print(monitoring.backtest(read_json(a.case), a.k))
+            return 0
         if a.command == "evidence":
             _print(evidence.audit(read_json(a.run)))
             return 0
