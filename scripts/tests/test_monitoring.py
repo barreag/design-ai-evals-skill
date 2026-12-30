@@ -130,3 +130,29 @@ class Monitoring(unittest.TestCase):
             parsed = json.loads(buf.getvalue())
             self.assertEqual(parsed["recall_at_k"], 0.5)
             self.assertNotIn("ablation_vs_confirmed_only", parsed)
+
+
+class RankingTest(unittest.TestCase):
+    def test_grouped_search(self):
+        from tempfile import TemporaryDirectory
+        from evaldesign.ranking import experiment
+
+        common = dict(published="2020-01-01", level="confirmed", url="https://example.org")
+        cases = []
+        for n, split in enumerate(["dev", "selection", "selection", "test", "test"]):
+            cases.append(dict(case_id=str(n), group_id=str(n), split=split,
+                              event=dict(location="city", occurred="2021-01-01", reported="2021-01-02",
+                                         severity=1, credibility=1),
+                              sites=[dict(common, facility="plant", location="City")],
+                              links=[dict(common, source="plant", target="Z", kind="oem"),
+                                     dict(common, source="plant", target="B", kind="supplier"),
+                                     dict(common, source="B", target="A", kind="oem")],
+                              target_kind="oem", outcomes={"A": dict(affected=True, disclosed="2021-01-05"),
+                                                          "Z": dict(affected=False)}))
+        with TemporaryDirectory() as folder:
+            history = Path(folder) / "search.jsonl"
+            result = experiment({"cases": cases}, 1, history, final=True)
+            self.assertTrue(result["promoted"])
+            cases[-1]["group_id"] = "0"
+            with self.assertRaisesRegex(ValueError, "leaks"):
+                experiment({"cases": cases}, 1, history)

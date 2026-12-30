@@ -74,7 +74,9 @@ def _recall_at_k(ranked, case, k):
     return hits / len(positives), hits, len(positives)
 
 
-def screen(event, sites, links, max_hops=6, min_level="speculative"):
+def screen(event, sites, links, max_hops=6, min_level="speculative", hop_penalty=0.1):
+    if not 0 <= hop_penalty <= 1:
+        raise ValueError("hop penalty outside [0, 1]")
     if min_level not in LEVELS:
         raise ValueError(f"unknown level: {min_level!r}")
     min_rank = LEVELS[min_level]
@@ -124,7 +126,9 @@ def screen(event, sites, links, max_hops=6, min_level="speculative"):
             if link["kind"] not in {"supplier", "oem"}:
                 continue
             level = min((r["level"] for r in records), key=LEVELS.get)
-            priority = credibility * severity * (0.5 + LEVELS[level] / 8) / (1 + 0.1 * (len(path) - 1))
+            priority = (
+                credibility * severity * (0.5 + LEVELS[level] / 8) / (1 + hop_penalty * (len(path) - 1))
+            )
             if target not in best or best[target]["priority"] < priority:
                 best[target] = {
                     "target": target,
@@ -143,11 +147,11 @@ def screen(event, sites, links, max_hops=6, min_level="speculative"):
     return sorted(best.values(), key=lambda row: (-row["priority"], row["target"]))
 
 
-def backtest(case, k=5, min_level="speculative"):
+def backtest(case, k=5, min_level="speculative", hop_penalty=0.1):
     if k < 1:
         raise ValueError("k must be positive")
     event = case["event"]
-    ranked = screen(event, case["sites"], case["links"], min_level=min_level)
+    ranked = screen(event, case["sites"], case["links"], min_level=min_level, hop_penalty=hop_penalty)
     # Only now open the outcome labels. One queue per target class.
     alerts = [r for r in ranked if r["kind"] == case["target_kind"]][:k]
     labels = case["outcomes"]

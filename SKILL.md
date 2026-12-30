@@ -91,3 +91,17 @@ For multi-incident benchmarking, run `python3 scripts/cli.py backtest --suite su
 treating a recall gain as promotion-eligible. Review recall curves across `k`, false-alert
 burden, unresolved workload, pooled Brier error, and location-only recall alongside the
 confirmed-only ablation.
+
+### Tune disruption ranking
+
+Run `python3 scripts/cli.py rank-search --suite cases.json --k 3`. Unmarked cases
+are development only. Inspect misses and compare hop penalties 0.1, 0, 0.25 and 0.5
+at the same alert budget. Use externally assigned case-level split values dev,
+selection and test for fresh groups, with stable case_id and group_id. Include at least one
+known positive per incident. Keep prior development incidents in dev.
+
+Pass `--history search.jsonl` for a grouped search. The experiment freezes the recall
+grader and constrains false alerts, unresolved alerts and missing path citations.
+Use `--final` once with the same history path after freezing the suite and budget.
+Only deploy selected.structure.hop_penalty when promoted is true. Preserve the history
+and blind-test marker. A previously inspected suite cannot establish out-of-sample gains.

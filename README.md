@@ -15,6 +15,22 @@ Copy this folder into your agent's skills directory, for example `.agents/skills
 
 Run the tests with `cd scripts && python3 -m unittest discover -s tests`.
 
+## Evaluate disruption monitoring
+
+With the [supply-chain-kg](https://github.com/barreag/supply-chain-kg) repository checked out
+alongside this one, run these commands from the skill root.
+
+```bash
+suite=../supply-chain-kg/data/samples/backtest_suite.json
+python3 scripts/cli.py backtest --suite "$suite" --k 3
+python3 scripts/cli.py rank-search --suite "$suite" --k 3
+```
+
+The first command measures exposure recall and analyst workload. The second compares
+how strongly to discount longer supply paths at the same alert budget. The example
+suite is development data. See [ranking guidance](SKILL.md#tune-disruption-ranking)
+for grouped selection and blind testing.
+
 ## License
 
 MIT, except `references/evals-skills/`, which keeps its Apache License 2.0.

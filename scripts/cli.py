@@ -73,8 +73,18 @@ def main(argv=None):
     s.add_argument("--k", type=int, default=5)
     s.add_argument("--min-level", choices=list(monitoring.LEVELS), default="speculative")
 
+    s = sub.add_parser("rank-search", help="Tune hop penalty on grouped disruption cases")
+    s.add_argument("--suite", required=True)
+    s.add_argument("--k", type=int, default=3)
+    s.add_argument("--history")
+    s.add_argument("--final", action="store_true")
+
     a = p.parse_args(argv)
     try:
+        if a.command == "rank-search":
+            from evaldesign.ranking import experiment
+            _print(experiment(read_json(a.suite), a.k, a.history, a.final))
+            return 0
         if a.command == "backtest":
             if a.suite:
                 _print(monitoring.backtest_suite(read_json(a.suite), k=a.k, min_level=a.min_level))
