@@ -1,0 +1,192 @@
+{
+  "synthetic": true,
+  "system_id": "synthetic-quote-gap",
+  "decision": "Decide which price-gap explanations to raise with a supplier.",
+  "baseline": "Component-level side-by-side comparison of quote and estimate.",
+  "group_key": "group_id",
+  "outcome_kpi": {
+    "kpi_id": "correct_gap_explanation",
+    "definition": "Share of quotes whose final explanation names the correct cause and reconciles to the gap.",
+    "unit": "quote",
+    "direction": "higher",
+    "target": 0.85,
+    "source": "outcome",
+    "guardrails": [
+      {
+        "guardrail_id": "no_fabrication",
+        "definition": "Share of outputs with no fabricated amount",
+        "direction": "higher",
+        "limit": 0.98,
+        "check_id": "explain.grounded"
+      }
+    ]
+  },
+  "reward": {
+    "judge_weight": 0.25
+  },
+  "modules": [
+    {
+      "module_id": "normalize",
+      "family": "quote-analysis",
+      "purpose": "Convert quote and estimate lines to the same unit.",
+      "standalone": "synthetic replay of normalize from saved inputs",
+      "span": "normalize",
+      "failure_modes": [
+        {
+          "failure_id": "unit_mismatch",
+          "description": "Compares per-piece and per-pack prices.",
+          "example_trace_ids": [
+            "synthetic-seed-normalize"
+          ]
+        }
+      ],
+      "primary_kpi": {
+        "definition": "Share of quotes in which normalize produces the correct output",
+        "unit": "quote",
+        "target": 0.9,
+        "link_to_outcome": "A correct explanation requires this module's output to be correct."
+      },
+      "guardrails": [
+        {
+          "guardrail_id": "normalized_coverage",
+          "definition": "Share of quotes normalized correctly",
+          "direction": "higher",
+          "limit": 0.3,
+          "check_id": "normalize.units"
+        }
+      ],
+      "checks": [
+        {
+          "check_id": "normalize.schema",
+          "kind": "gate",
+          "failure_id": "unit_mismatch"
+        },
+        {
+          "check_id": "normalize.units",
+          "kind": "deterministic",
+          "failure_id": "unit_mismatch"
+        }
+      ],
+      "escalation": [
+        {
+          "signal": "normalize_runtime_flag",
+          "rule": "escalate if flagged",
+          "runtime": true
+        }
+      ]
+    },
+    {
+      "module_id": "pair",
+      "family": "quote-analysis",
+      "purpose": "Pair quote components with estimate components.",
+      "standalone": "synthetic replay of pair from saved inputs",
+      "span": "pair",
+      "failure_modes": [
+        {
+          "failure_id": "wrong_pair",
+          "description": "Pairs the wrong components or drops unmatched ones.",
+          "example_trace_ids": [
+            "synthetic-seed-pair"
+          ]
+        }
+      ],
+      "primary_kpi": {
+        "definition": "Share of quotes in which pair produces the correct output",
+        "unit": "quote",
+        "target": 0.9,
+        "link_to_outcome": "A correct explanation requires this module's output to be correct."
+      },
+      "guardrails": [
+        {
+          "guardrail_id": "pair_coverage",
+          "definition": "Share of quotes with fully paired components",
+          "direction": "higher",
+          "limit": 0.5,
+          "check_id": "pair.components"
+        }
+      ],
+      "checks": [
+        {
+          "check_id": "pair.components",
+          "kind": "deterministic",
+          "failure_id": "wrong_pair"
+        }
+      ],
+      "escalation": [
+        {
+          "signal": "pair_runtime_flag",
+          "rule": "escalate if flagged",
+          "runtime": true
+        }
+      ]
+    },
+    {
+      "module_id": "explain",
+      "family": "quote-analysis",
+      "purpose": "Explain the gap using quote and estimate evidence.",
+      "standalone": "synthetic replay of explain from saved inputs",
+      "span": "explain",
+      "failure_modes": [
+        {
+          "failure_id": "wrong_cause",
+          "description": "Names a cause that the evidence does not support.",
+          "example_trace_ids": [
+            "synthetic-seed-explain"
+          ]
+        }
+      ],
+      "primary_kpi": {
+        "definition": "Share of quotes in which explain produces the correct output",
+        "unit": "quote",
+        "target": 0.9,
+        "link_to_outcome": "A correct explanation requires this module's output to be correct."
+      },
+      "guardrails": [
+        {
+          "guardrail_id": "reconciled",
+          "definition": "Share of explanations that reconcile",
+          "direction": "higher",
+          "limit": 0.5,
+          "check_id": "explain.reconciles"
+        }
+      ],
+      "checks": [
+        {
+          "check_id": "explain.grounded",
+          "kind": "deterministic",
+          "failure_id": "wrong_cause"
+        },
+        {
+          "check_id": "explain.reconciles",
+          "kind": "deterministic",
+          "failure_id": "wrong_cause"
+        },
+        {
+          "check_id": "explain.useful",
+          "kind": "judge",
+          "failure_id": "wrong_cause",
+          "judge": {
+            "binary": true,
+            "model_version": "synthetic-judge-2026-01-01",
+            "prompt_version": "v1",
+            "calibration": {
+              "split": "test",
+              "positive_class": "pass",
+              "tpr": 0.95,
+              "tnr": 0.95,
+              "model_version": "synthetic-judge-2026-01-01",
+              "prompt_version": "v1"
+            }
+          }
+        }
+      ],
+      "escalation": [
+        {
+          "signal": "explain_runtime_flag",
+          "rule": "escalate if flagged",
+          "runtime": true
+        }
+      ]
+    }
+  ]
+}
