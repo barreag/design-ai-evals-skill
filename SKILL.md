@@ -13,6 +13,16 @@ Anchor every question on the decision that the system's output supports. Ask **o
 
 The bundled copies in `references/evals-skills/` hold the detailed procedures for individual evaluation tasks. Hand off to them at the steps indicated; see `references/evals-skills/ATTRIBUTION.md`. Tool usage is in `references/tools.md`. DeepEval and MLflow are the default implementation mapping (`references/tool-mapping.md`); other stacks can use the same contracts.
 
+## Research with incomplete ground truth
+
+When users cannot validate the final answer, review the research process and collected evidence. Use [the evidence audit](references/evidence.md) before designing answer graders. Review a supported claim, an unsupported claim and a conflict when available. Trace gaps to planning, retrieval, extraction or verification. Keep answer metrics on independently labeled subsets only. Require both coverage and supported discovery counts alongside the backed rate before accepting improvements. Audit a random sample of passes against original documents.
+
+## Audit an existing suite first
+
+Replay the default entry point and record the revision, case IDs, grader version and per-case results. Test each grader with a known good output and a targeted corruption (wrong direction, missing evidence, unrelated context). Report missing labels as unscored and show coverage separately. Record which checks changed under each corruption. Keep grader repairs separate from system changes and rerun the baseline after repairs.
+
+Group related cases by shared evidence before splitting. With one independent group, report descriptive regressions only. The toolkit blocks promotion because resampling a single group always returns the same gain. More groups still require a precision check. For stochastic agents, repeat trials per task and distinguish success on any attempt from reliability across attempts.
+
 ## Procedure
 
 1. **Define the decision, one outcome KPI, and the baseline.** Ask who uses the output and what decision they make. Choose one outcome KPI with a formula, unit, and denominator, plus guardrails that must not degrade. If an evaluation setup already exists, optionally audit it with `references/evals-skills/eval-audit/guide.md`. Measure a simple baseline on the same cases. Turn only currently active improvements into time-bound OKR key results.

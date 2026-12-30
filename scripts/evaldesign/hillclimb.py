@@ -17,6 +17,8 @@ def group_split(records, group_key="group_id", fractions=(0.4, 0.4, 0.2), seed=0
     """Split whole groups. Fractions are approximate because groups are indivisible."""
     if len(fractions) != len(names) or any(f <= 0 for f in fractions) or abs(sum(fractions) - 1) > 1e-9:
         raise ValueError("fractions must be positive, match names, and sum to 1")
+    if len(set(names)) != len(names):
+        raise ValueError("split names must be unique")
     groups = defaultdict(list)
     seen = set()
     for r in records:
@@ -322,6 +324,8 @@ class HillClimber:
         comp = paired_bootstrap(base, cand, self.confidence, self.n_bootstrap, self.seed)
         viol = guardrail_violations(self.guardrails, cand, base)
         reasons = []
+        if comp["n_groups"] < 2:
+            reasons.append("insufficient independent groups for promotion")
         if comp["delta"] <= self.min_delta or comp["ci"][0] <= 0:
             reasons.append("outcome gain does not beat noise or minimum delta")
         if viol:

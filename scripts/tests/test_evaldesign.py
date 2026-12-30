@@ -188,6 +188,18 @@ class Hill(unittest.TestCase):
             return {"candidate": {"instructions": {"x": 0.9}, "grader": {}} if isinstance(v, tuple) else {"instructions": v}, "tokens": 2}
         return p
 
+    def test_single_group_cannot_justify_promotion(self):
+        sample = splits()
+        sample["selection"] = sample["selection"][:2]
+        runner = self.make(splits=sample)
+        runner.run({"instructions": {"x": 0}}, self.seq([{"x": 1}]),
+                            [{"layer": "instructions", "target_failure": "quality", "iterations": 1}])
+        self.assertEqual(runner.incumbent["instructions"]["x"], 0)
+
+    def test_duplicate_split_names(self):
+        with self.assertRaisesRegex(ValueError, "unique"):
+            group_split([], names=("dev", "dev", "test"))
+
     def test_group_split_and_leak_detection(self):
         s = splits()
         gs = [{r["group_id"] for r in s[k]} for k in ("dev", "selection", "test")]
@@ -372,3 +384,24 @@ class OptionalAdapters(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EvidenceAudit(unittest.TestCase):
+    def test_corruptions(self):
+        from evaldesign.evidence import audit
+
+        source = dict(source_id="s", url="https://example.org/doc", excerpt="A supplies B",
+                      verified=True, illustrative=False, stance="supports")
+        claim = dict(inferred=False, evidence=[source])
+        run = dict(tasks=["t", "missing"], documents=[dict(task_id="t", source_id="s")],
+                   claims=[claim], cost=4)
+        self.assertEqual(audit(run)["cost_per_backed_claim"], 4)
+        self.assertEqual(audit(run)["task_hit_rate"], 0.5)
+        for change in [dict(verified=False), dict(illustrative=True), dict(excerpt=" "),
+                       dict(source_id="absent"), dict(url=""), dict(entailed=False)]:
+            claim["evidence"] = [dict(source, **change)]
+            self.assertEqual(audit(run)["backed"], 0, change)
+        claim["evidence"] = [source, dict(source, stance="contradicts")]
+        self.assertEqual(audit(run)["backed"], 0)
+        claim["inferred"] = True
+        self.assertIsNone(audit(run)["evidence_backed_rate"])

@@ -7,7 +7,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from evaldesign import calibration, hitl
+from evaldesign import calibration, evidence, hitl
 from evaldesign.common import read_json, read_jsonl, write_jsonl
 from evaldesign.hillclimb import group_split
 from evaldesign.reward import evaluate, zero_variance_check
@@ -63,8 +63,14 @@ def main(argv=None):
     s = sub.add_parser("demo", help="run the synthetic offline example")
     s.add_argument("--out-dir", required=True)
 
+    s = sub.add_parser("evidence", help="Audit a research run without answer labels")
+    s.add_argument("--run", required=True)
+
     a = p.parse_args(argv)
     try:
+        if a.command == "evidence":
+            _print(evidence.audit(read_json(a.run)))
+            return 0
         if a.command == "validate":
             v = validate_spec(read_json(a.spec))
             _print(v)
