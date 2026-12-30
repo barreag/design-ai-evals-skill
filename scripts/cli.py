@@ -66,14 +66,20 @@ def main(argv=None):
     s = sub.add_parser("evidence", help="Audit a research run without answer labels")
     s.add_argument("--run", required=True)
 
-    s = sub.add_parser("backtest", help="Replay a dated disruption")
-    s.add_argument("--case", required=True)
+    s = sub.add_parser("backtest", help="Replay a dated disruption or suite")
+    g = s.add_mutually_exclusive_group(required=True)
+    g.add_argument("--case")
+    g.add_argument("--suite")
     s.add_argument("--k", type=int, default=5)
+    s.add_argument("--min-level", choices=list(monitoring.LEVELS), default="speculative")
 
     a = p.parse_args(argv)
     try:
         if a.command == "backtest":
-            _print(monitoring.backtest(read_json(a.case), a.k))
+            if a.suite:
+                _print(monitoring.backtest_suite(read_json(a.suite), k=a.k, min_level=a.min_level))
+            else:
+                _print(monitoring.backtest(read_json(a.case), k=a.k, min_level=a.min_level))
             return 0
         if a.command == "evidence":
             _print(evidence.audit(read_json(a.run)))

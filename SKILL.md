@@ -84,3 +84,10 @@ Review traceability, depths reached, unresolved workload, known false alerts and
 Score yield only on reviewed actionable labels and Brier error only with separately supplied
 exposure probabilities and known outcomes. Group evaluation by independent incidents.
 Compare against confirmed-only screening and disclose historical source selection bias.
+
+For multi-incident benchmarking, run `python3 scripts/cli.py backtest --suite suite.json --k 3`
+(pass `--min-level confirmed` for the strict baseline). Group independent incidents by
+`group_id` so paired cluster bootstrapping requires at least two independent groups before
+treating a recall gain as promotion-eligible. Review recall curves across `k`, false-alert
+burden, unresolved workload, pooled Brier error, and location-only recall alongside the
+confirmed-only ablation.
