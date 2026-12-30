@@ -1,15 +1,43 @@
 # Tools reference
 
-The core requires Python 3.9 or later and uses only the standard library. Run commands from the skill root, and write outputs to a different directory so the bundle stays clean.
+The core requires Python 3.9 or later and uses only the standard library. Install it as a package to import `evaldesign` and run the `evaldesign` CLI from any repository, or invoke `python3 scripts/cli.py` directly from the skill root:
 
 ```bash
-python3 scripts/cli.py demo --out-dir /tmp/eval-demo
-python3 scripts/cli.py validate --spec assets/synthetic-spec.json
-python3 scripts/cli.py evaluate --spec assets/synthetic-spec.json --records assets/synthetic-records.jsonl --eval-run-id run-001
-python3 scripts/cli.py calibrate --records assets/synthetic-judge-test.jsonl --observed-pass-rate 0.85 --production-n 200
-python3 scripts/cli.py hitl --fit /tmp/eval-demo/hitl_fit.jsonl --report /tmp/eval-demo/hitl_report.jsonl --policy-version v1 --max-escaped-error 0.10 --capacity 0.5 --audit-rate 0.05
+# Editable local install or Git dependency
+pip install -e .
+pip install "design-ai-evals @ git+https://github.com/barreag/design-ai-evals-skill.git"
+
+# Installed CLI (equivalent to: python3 scripts/cli.py ...)
+evaldesign demo --out-dir /tmp/eval-demo
+evaldesign validate --spec assets/synthetic-spec.json
+evaldesign evaluate --spec assets/synthetic-spec.json --records assets/synthetic-records.jsonl --eval-run-id run-001
+evaldesign calibrate --records assets/synthetic-judge-test.jsonl --observed-pass-rate 0.85 --production-n 200
+evaldesign split --records assets/synthetic-records.jsonl --out-dir /tmp/eval-splits
+evaldesign hitl --fit /tmp/eval-demo/hitl_fit.jsonl --report /tmp/eval-demo/hitl_report.jsonl --policy-version v1 --max-escaped-error 0.10 --capacity 0.5 --audit-rate 0.05
+evaldesign variance --rewards /tmp/eval-rewards.json
+evaldesign evidence --run /tmp/eval-evidence.json
+evaldesign backtest --suite <suite.json> --k 3
+evaldesign rank-search --suite <suite.json> --k 3 --history <search.jsonl> --final
+
 python3 -m unittest discover -s scripts/tests -v
 ```
+
+Write outputs to a different directory (such as `/tmp/...`) so the skill bundle stays clean.
+
+## CLI subcommands — `scripts/evaldesign/cli.py`
+
+| Command | Module | Purpose |
+|---|---|---|
+| `demo` | `example.py` | Run the offline synthetic worked example |
+| `validate` | `spec.py` | Strictly validate a JSON evaluation contract spec |
+| `evaluate` | `reward.py` | Score per-check JSONL records into gated rewards and feedback |
+| `calibrate` | `calibration.py` | Compute TPR/TNR, Wilson CIs, and Rogan–Gladen correction (`Pass` = positive) |
+| `split` | `hillclimb.py` | Partition records by whole `group_id` into `dev`/`selection`/`test` splits |
+| `hitl` | `hitl.py` | Fit a runtime HITL threshold and evaluate on a disjoint report split |
+| `variance` | `reward.py` | Check GRPO rollout groups for (near-)zero reward variance |
+| `evidence` | `evidence.py` | Audit a research run's citations and coverage without answer labels |
+| `backtest` | `monitoring.py` | Replay a dated disruption case or suite at fixed alert budget `k` |
+| `rank-search` | `ranking.py` | Tune hop penalty on grouped disruption cases with optional blind test |
 
 ## Contract specification — `scripts/evaldesign/spec.py`
 
@@ -65,6 +93,10 @@ Records contain `case_id`, `risk` (higher means riskier), `is_error` (boolean), 
 The escaped-error rate is the **weighted error rate among automatically accepted cases**. The result also reports escaped errors as a share of all cases. Capacity includes the expected load from random audits. The default strategy minimizes review load; if review and error costs are supplied, the default minimizes expected cost while still respecting the error limit.
 
 `fit(...)` returns `status: "infeasible"` when no threshold works, with a fallback that escalates every case. `report(...)` evaluates the frozen threshold on a disjoint split. `runtime_risk(signals, weights)` accepts only declared runtime signals. `decide(...)` routes a live case and escalates everything if the policy version differs from the one used for fitting.
+
+## Evidence audit — `scripts/evaldesign/evidence.py`
+
+`audit(run, allowed_schemes=("https", "http"))` scores research runs without final answer labels, reporting `backed`, `evidence_backed_rate`, `unsupported_assertion_rate`, `reviewed_entailment_rate`, `task_hit_rate`, `source_use_rate`, and per-claim `review` reasons. By default only `http` and `https` URLs with hostnames qualify; pass `allowed_schemes` to accept internal or document-store URIs (for example `edital://` or `doc://`).
 
 ## Optional adapters — `scripts/evaldesign/adapters.py`
 

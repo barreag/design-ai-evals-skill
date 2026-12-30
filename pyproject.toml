@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "design-ai-evals"
+version = "0.1.0"
+description = "Zero-dependency evaluation design toolkit and shared graders for AI systems."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+deepeval = ["deepeval"]
+mlflow = ["mlflow"]
+
+[project.scripts]
+evaldesign = "evaldesign.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "scripts"}
+
+[tool.setuptools.packages.find]
+where = ["scripts"]
+include = ["evaldesign*"]

@@ -1,0 +1,183 @@
+{
+  "case_study": "supply-chain-disruption-monitor",
+  "synthetic": true,
+  "n_incidents": 18,
+  "splits": {
+    "dev": 6,
+    "selection": 6,
+    "test": 6
+  },
+  "evidence_regression": {
+    "clean_backed": 3,
+    "clean_asserted": 3,
+    "clean_backed_rate": 1.0,
+    "regressed_backed": 0,
+    "regressed_asserted": 3,
+    "regressed_backed_rate": 0.0,
+    "backed_rate_delta": -1.0,
+    "flagged_claims": [
+      {
+        "claim_id": "c1",
+        "backed": false,
+        "review": [
+          "no qualifying citation"
+        ]
+      },
+      {
+        "claim_id": "c2",
+        "backed": false,
+        "review": [
+          "no qualifying citation"
+        ]
+      },
+      {
+        "claim_id": "c3",
+        "backed": false,
+        "review": [
+          "contradictory evidence"
+        ]
+      }
+    ]
+  },
+  "confirmed_only_ablation_k2": {
+    "n_incidents": 18,
+    "n_groups": 18,
+    "promotion_eligible": true,
+    "recall_at_2": 1.0,
+    "confirmed_only_recall_at_2": 0.5,
+    "recall_delta": 0.5,
+    "paired_bootstrap": {
+      "delta": 0.5,
+      "ci": [
+        0.2777777777777778,
+        0.7222222222222222
+      ],
+      "confidence": 0.95,
+      "n_groups": 18
+    }
+  },
+  "ranking_regression_catch_test_k1": {
+    "baseline_hop_penalty": 0.1,
+    "candidate_hop_penalty": 0.5,
+    "baseline_recall_at_k": 0.3333333333333333,
+    "candidate_recall_at_k": 0.0,
+    "baseline_false_alerts": 4,
+    "candidate_false_alerts": 6,
+    "paired_bootstrap": {
+      "delta": -0.3333333333333333,
+      "ci": [
+        -0.6666666666666666,
+        0.0
+      ],
+      "confidence": 0.95,
+      "n_cases": 6,
+      "n_groups": 6
+    }
+  },
+  "ranking_search_k1": {
+    "k": 1,
+    "development": [
+      {
+        "candidate": {
+          "structure": {
+            "hop_penalty": 0.1
+          }
+        },
+        "recall": 0.3333333333333333,
+        "false_alerts": 4,
+        "misses": [
+          "inc-03",
+          "inc-04",
+          "inc-05",
+          "inc-06"
+        ]
+      },
+      {
+        "candidate": {
+          "structure": {
+            "hop_penalty": 0
+          }
+        },
+        "recall": 1.0,
+        "false_alerts": 0,
+        "misses": []
+      },
+      {
+        "candidate": {
+          "structure": {
+            "hop_penalty": 0.25
+          }
+        },
+        "recall": 0.0,
+        "false_alerts": 6,
+        "misses": [
+          "inc-01",
+          "inc-02",
+          "inc-03",
+          "inc-04",
+          "inc-05",
+          "inc-06"
+        ]
+      },
+      {
+        "candidate": {
+          "structure": {
+            "hop_penalty": 0.5
+          }
+        },
+        "recall": 0.0,
+        "false_alerts": 6,
+        "misses": [
+          "inc-01",
+          "inc-02",
+          "inc-03",
+          "inc-04",
+          "inc-05",
+          "inc-06"
+        ]
+      }
+    ],
+    "selected": {
+      "structure": {
+        "hop_penalty": 0
+      }
+    },
+    "selection_gain": true,
+    "promoted": true,
+    "blind": {
+      "baseline": {
+        "outcome": 0.3333333333333333,
+        "cost_per_case": 0.0,
+        "tokens_per_case": 0.0,
+        "guardrails": {
+          "false": 0.6666666666666666,
+          "unknown": 0.0,
+          "untraced": 0.0
+        }
+      },
+      "final": {
+        "outcome": 1.0,
+        "cost_per_case": 0.0,
+        "tokens_per_case": 0.0,
+        "guardrails": {
+          "false": 0.0,
+          "unknown": 0.0,
+          "untraced": 0.0
+        }
+      },
+      "comparison": {
+        "delta": 0.6666666666666666,
+        "ci": [
+          0.3333333333333333,
+          1.0
+        ],
+        "confidence": 0.95,
+        "n_cases": 6,
+        "n_groups": 6,
+        "accepted": true,
+        "reasons": [],
+        "guardrail_violations": []
+      }
+    }
+  }
+}

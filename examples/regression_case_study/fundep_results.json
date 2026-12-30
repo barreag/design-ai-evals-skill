@@ -1,0 +1,133 @@
+{
+  "case_study": "fundep-proposal-evaluator",
+  "synthetic": true,
+  "spec_valid": true,
+  "splits": {
+    "dev": 14,
+    "selection": 14,
+    "test": 8
+  },
+  "diagnosis": {
+    "module_id": "eligibility_gate",
+    "cause": "structure",
+    "recommended_layer": "structure",
+    "end_to_end_ceiling_gain": 1.0
+  },
+  "search": [
+    {
+      "candidate_id": "c1",
+      "status": "early_stopped",
+      "delta": -0.6666666666666666,
+      "ci": null,
+      "reasons": null,
+      "guardrail_violations": null,
+      "improved_cases": null,
+      "regressed_cases": null
+    },
+    {
+      "candidate_id": "c2",
+      "status": "rejected",
+      "delta": 0.21428571428571427,
+      "ci": [
+        0.07142857142857142,
+        0.42857142857142855
+      ],
+      "reasons": [
+        "guardrail violation"
+      ],
+      "guardrail_violations": [
+        {
+          "guardrail_id": "escaped_ineligible_approval",
+          "type": "limit",
+          "value": 0.2857142857142857,
+          "limit": 0.0
+        }
+      ],
+      "improved_cases": 3,
+      "regressed_cases": 0
+    },
+    {
+      "candidate_id": "c3",
+      "status": "accepted",
+      "delta": 0.5,
+      "ci": [
+        0.21428571428571427,
+        0.7857142857142857
+      ],
+      "reasons": [],
+      "guardrail_violations": [],
+      "improved_cases": 7,
+      "regressed_cases": 0
+    }
+  ],
+  "stop_reason": "completed",
+  "best_candidate": {
+    "structure": {
+      "mode": "gated_with_hitl",
+      "quality_threshold": 80
+    }
+  },
+  "blind_test": {
+    "baseline": {
+      "outcome": 0.25,
+      "cost_per_case": 0.001,
+      "tokens_per_case": 100.0,
+      "guardrails": {
+        "escaped_ineligible_approval": 0.75,
+        "eligibility_evidence_rate": 1.0,
+        "quality_independence": 1.0
+      }
+    },
+    "final": {
+      "outcome": 1.0,
+      "cost_per_case": 0.001,
+      "tokens_per_case": 100.0,
+      "guardrails": {
+        "escaped_ineligible_approval": 0.0,
+        "eligibility_evidence_rate": 1.0,
+        "quality_independence": 1.0
+      }
+    },
+    "comparison": {
+      "delta": 0.75,
+      "ci": [
+        0.5,
+        1.0
+      ],
+      "confidence": 0.95,
+      "n_cases": 8,
+      "n_groups": 4,
+      "accepted": true,
+      "reasons": [],
+      "guardrail_violations": []
+    }
+  },
+  "hitl": {
+    "status": "ok",
+    "threshold": 0.10000000000000002,
+    "meets_constraints": true,
+    "report_metrics": {
+      "threshold": 0.10000000000000002,
+      "escalate_all": false,
+      "n": 8,
+      "coverage": 0.625,
+      "review_load": 0.375,
+      "expected_review_load_with_audit": 0.40625,
+      "escaped_error_rate": 0.0,
+      "escaped_error_upper": 0.35111650076510104,
+      "escaped_error_share_of_all": 0.0,
+      "escalation_recall": 1.0,
+      "escalation_precision": 1.0,
+      "accepted_count": 5,
+      "escalated_count": 3
+    },
+    "sample_unresolved_decision": {
+      "action": "escalate",
+      "reason": "hard_rule"
+    },
+    "sample_eligible_decision": {
+      "action": "accept",
+      "reason": "below_threshold"
+    }
+  }
+}

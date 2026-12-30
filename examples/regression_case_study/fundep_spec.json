@@ -1,0 +1,122 @@
+{
+  "system_id": "fundep-proposal-evaluator-case-study",
+  "decision": "Decide whether to auto-approve, reject as ineligible, request a rewrite, or escalate an R&D grant proposal for human review.",
+  "baseline": "Aggregate 0-100 score threshold (>= 80) without hard eligibility gates or escalation for unresolved mandatory requirements.",
+  "group_key": "group_id",
+  "outcome_kpi": {
+    "kpi_id": "decision_accuracy",
+    "definition": "Share of proposals receiving the exact correct eligibility-and-quality routing decision (approve, reject_ineligible, human_review, or rewrite_required).",
+    "unit": "proposal",
+    "direction": "higher",
+    "target": 0.9,
+    "source": "outcome",
+    "guardrails": [
+      {
+        "guardrail_id": "escaped_ineligible_approval",
+        "definition": "Share of proposals auto-approved despite failing or leaving unresolved a mandatory call requirement.",
+        "direction": "lower",
+        "limit": 0.0,
+        "max_regression": 0.0
+      }
+    ]
+  },
+  "reward": {
+    "judge_weight": 0.0
+  },
+  "modules": [
+    {
+      "module_id": "eligibility_gate",
+      "purpose": "Evaluate mandatory call-specific requirements with source-backed evidence before approval.",
+      "standalone": "Replay eligibility gate evaluation from saved proposal text, call rules, and optional reviewer evidence.",
+      "span": "eligibility_gate",
+      "failure_modes": [
+        {
+          "failure_id": "gate_bypass",
+          "description": "High-quality proposal is auto-approved despite a failed or unresolved mandatory requirement.",
+          "example_trace_ids": ["fundep-legacy-over-budget", "fundep-legacy-unresolved"]
+        }
+      ],
+      "primary_kpi": {
+        "definition": "Share of proposals where mandatory eligibility gates and evidence requirements are enforced.",
+        "unit": "proposal",
+        "target": 1.0,
+        "link_to_outcome": "Auto-approving an ineligible or unresolved proposal directly causes a wrong routing decision and escaped error."
+      },
+      "guardrails": [
+        {
+          "guardrail_id": "eligibility_evidence_rate",
+          "definition": "Share of proposals recording clause-level source evidence or explicit evidence gaps for every mandatory check.",
+          "direction": "higher",
+          "limit": 0.95,
+          "check_id": "eligibility.evidence_complete"
+        }
+      ],
+      "checks": [
+        {
+          "check_id": "eligibility.gate_respected",
+          "kind": "gate",
+          "failure_id": "gate_bypass"
+        },
+        {
+          "check_id": "eligibility.evidence_complete",
+          "kind": "deterministic",
+          "failure_id": "gate_bypass"
+        }
+      ],
+      "escalation": [
+        {
+          "signal": "unresolved_mandatory_criterion",
+          "rule": "escalate whenever any mandatory requirement status is unknown",
+          "runtime": true
+        }
+      ]
+    },
+    {
+      "module_id": "quality_scoring",
+      "purpose": "Score proposal quality independently on a 0-100 scale without mixing in mandatory eligibility status.",
+      "standalone": "Replay quality threshold routing from saved proposal quality scores.",
+      "span": "quality_scoring",
+      "failure_modes": [
+        {
+          "failure_id": "threshold_error",
+          "description": "Eligible proposal is routed to approve or rewrite_required using the wrong quality threshold.",
+          "example_trace_ids": ["fundep-threshold-regression"]
+        }
+      ],
+      "primary_kpi": {
+        "definition": "Share of eligible proposals routed correctly against the 80/100 quality threshold.",
+        "unit": "proposal",
+        "target": 0.95,
+        "link_to_outcome": "Correct quality routing ensures strong eligible proposals pass while weak eligible proposals go to rewrite."
+      },
+      "guardrails": [
+        {
+          "guardrail_id": "quality_independence",
+          "definition": "Share of evaluations whose quality score excludes mandatory eligibility bonuses.",
+          "direction": "higher",
+          "limit": 0.95,
+          "check_id": "quality.score_independent"
+        }
+      ],
+      "checks": [
+        {
+          "check_id": "quality.threshold_accuracy",
+          "kind": "deterministic",
+          "failure_id": "threshold_error"
+        },
+        {
+          "check_id": "quality.score_independent",
+          "kind": "deterministic",
+          "failure_id": "threshold_error"
+        }
+      ],
+      "escalation": [
+        {
+          "signal": "borderline_quality_score",
+          "rule": "escalate when quality score is near the approval threshold",
+          "runtime": true
+        }
+      ]
+    }
+  ]
+}

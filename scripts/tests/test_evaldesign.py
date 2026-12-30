@@ -1,11 +1,13 @@
 import asyncio
 import copy
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[1]
@@ -382,10 +384,6 @@ class OptionalAdapters(unittest.TestCase):
                 mlflow.set_tracking_uri(previous)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class EvidenceAudit(unittest.TestCase):
     def test_corruptions(self):
         from evaldesign.evidence import audit
@@ -405,3 +403,29 @@ class EvidenceAudit(unittest.TestCase):
         self.assertEqual(audit(run)["backed"], 0)
         claim["inferred"] = True
         self.assertIsNone(audit(run)["evidence_backed_rate"])
+
+    def test_optional_schemes_and_cli_entry_point(self):
+        from evaldesign.cli import main as cli_main
+        from evaldesign.evidence import audit
+
+        source = dict(source_id="ed-1", url="edital://chamada-01/secao-2", excerpt="Limite de R$ 100k",
+                      verified=True, illustrative=False, stance="supports")
+        run = dict(tasks=["t1"], documents=[dict(task_id="t1", source_id="ed-1")],
+                   claims=[dict(evidence=[source])])
+        self.assertEqual(audit(run)["backed"], 0)
+        self.assertEqual(audit(run, allowed_schemes=("https", "http", "edital"))["backed"], 1)
+
+        bad_http = dict(source, url="http://")
+        run_bad = dict(tasks=["t1"], documents=[dict(task_id="t1", source_id="ed-1")],
+                       claims=[dict(evidence=[bad_http])])
+        self.assertEqual(audit(run_bad, allowed_schemes=("https", "http", "edital"))["backed"], 0)
+
+        spec_path = str(Path(__file__).resolve().parents[2] / "assets" / "synthetic-spec.json")
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            self.assertEqual(cli_main(["validate", "--spec", spec_path]), 0)
+        self.assertTrue(json.loads(buf.getvalue())["valid"])
+
+
+if __name__ == "__main__":
+    unittest.main()

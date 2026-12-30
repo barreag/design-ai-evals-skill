@@ -7,21 +7,25 @@ def ratio(count, total):
     return count / total if total else None
 
 
-def qualifies(source, retrieved):
+def qualifies(source, retrieved, allowed_schemes=("https", "http")):
     url = urlsplit(source.get("url") or "")
+    schemes = set(allowed_schemes)
+    if url.scheme in {"https", "http"}:
+        valid_url = url.scheme in schemes and bool(url.hostname)
+    else:
+        valid_url = url.scheme in schemes and bool(url.netloc or url.path)
     return (
         source["source_id"] in retrieved
         and source.get("stance") == "supports"
         and source.get("entailed") is not False
         and source.get("verified") is True
         and source.get("illustrative") is False
-        and url.scheme in {"https", "http"}
-        and bool(url.hostname)
+        and valid_url
         and bool((source.get("excerpt") or "").strip())
     )
 
 
-def audit(run):
+def audit(run, allowed_schemes=("https", "http")):
     tasks = set(run["tasks"])
     docs = run["documents"]
     hits = {d["task_id"] for d in docs if d["source_id"]}
@@ -30,12 +34,13 @@ def audit(run):
     used = set()
     publishers = set()
     for claim in run["claims"]:
+        inferred = bool(claim.get("inferred", False))
         sources = claim["evidence"]
-        support = [s for s in sources if qualifies(s, retrieved)]
+        support = [s for s in sources if qualifies(s, retrieved, allowed_schemes=allowed_schemes)]
         conflicts = [s["source_id"] for s in sources if s.get("stance") == "contradicts"]
         origins = {(s.get("publisher") or "").strip().casefold() for s in support} - {""}
         reasons = []
-        if claim["inferred"]:
+        if inferred:
             reasons.append("inferred")
         if not support:
             reasons.append("no qualifying citation")
@@ -45,7 +50,7 @@ def audit(run):
             reasons.append("temporal scope unknown")
         if any(not s.get("published") for s in support):
             reasons.append("publication date missing")
-        backed = bool(support) and not conflicts and not claim["inferred"]
+        backed = bool(support) and not conflicts and not inferred
         ids = sorted({s["source_id"] for s in support})
         if backed:
             used.update(ids)
@@ -60,7 +65,7 @@ def audit(run):
                 review=reasons,
             )
         )
-    asserted = [c for c in claims if not c["inferred"]]
+    asserted = [c for c in claims if not bool(c.get("inferred", False))]
     backed_count = sum(c["backed"] for c in asserted)
     labels = [
         s["entailed"]
